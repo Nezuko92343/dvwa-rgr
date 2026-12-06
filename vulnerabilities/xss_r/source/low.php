@@ -1,11 +1,11 @@
 <?php
 
-header ("X-XSS-Protection: 0");
+$escapeHtml = static fn (string $s): string =>
+    htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-// Is there any input?
-if( array_key_exists( "name", $_GET ) && $_GET[ 'name' ] != NULL ) {
-	// Feedback for end user
-	$html .= '<pre>Hello ' . $_GET[ 'name' ] . '</pre>';
+$name = isset($_GET['name']) ? trim((string) $_GET['name']) : '';
+
+if ($name !== '') {
+    $html .= sprintf('<pre>Hello %s</pre>', $escapeHtml($name));
 }
-
 ?>

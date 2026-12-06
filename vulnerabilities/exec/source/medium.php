@@ -1,30 +1,19 @@
 <?php
-
-if( isset( $_POST[ 'Submit' ]  ) ) {
-	// Get input
-	$target = $_REQUEST[ 'ip' ];
-
-	// Set blacklist
-	$substitutions = array(
-		'&&' => '',
-		';'  => '',
-	);
-
-	// Remove any of the characters in the array (blacklist).
-	$target = str_replace( array_keys( $substitutions ), $substitutions, $target );
-
-	// Determine OS and execute the ping command.
-	if( stristr( php_uname( 's' ), 'Windows NT' ) ) {
-		// Windows
-		$cmd = shell_exec( 'ping  ' . $target );
-	}
-	else {
-		// *nix
-		$cmd = shell_exec( 'ping  -c 4 ' . $target );
-	}
-
-	// Feedback for the end user
-	$html .= "<pre>{$cmd}</pre>";
+if (!isset($_POST['Submit'])) {
+    return; 
 }
 
+$address = trim((string)($_REQUEST['ip'] ?? ''));
+
+if (!filter_var($address, FILTER_VALIDATE_IP)) {
+    $html .= '<pre>Невірна IP-адреса — запит не виконано.</pre>';
+    return;
+}
+
+$packets = (PHP_OS_FAMILY === 'Windows') ? '-n 4' : '-c 4';
+
+$pingCmd = 'ping ' . $packets . ' ' . escapeshellarg($address);
+$pingOut = shell_exec($pingCmd);
+
+$html .= '<pre>' . htmlspecialchars((string)$pingOut, ENT_QUOTES, 'UTF-8') . '</pre>';
 ?>

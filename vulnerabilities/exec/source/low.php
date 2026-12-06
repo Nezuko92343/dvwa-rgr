@@ -1,21 +1,23 @@
 <?php
 
-if( isset( $_POST[ 'Submit' ]  ) ) {
-	// Get input
-	$target = $_REQUEST[ 'ip' ];
+if (isset($_POST['Submit'])) {
+    $target = trim((string)($_REQUEST['ip'] ?? ''));
 
-	// Determine OS and execute the ping command.
-	if( stristr( php_uname( 's' ), 'Windows NT' ) ) {
-		// Windows
-		$cmd = shell_exec( 'ping  ' . $target );
-	}
-	else {
-		// *nix
-		$cmd = shell_exec( 'ping  -c 4 ' . $target );
-	}
+    $ip = filter_var($target, FILTER_VALIDATE_IP);
 
-	// Feedback for the end user
-	$html .= "<pre>{$cmd}</pre>";
+    if ($ip === false) {
+        $html .= '<pre>Відхилено: «' . htmlspecialchars($target, ENT_QUOTES, 'UTF-8')
+               . '» не є коректною IP-адресою.</pre>';
+    } else {
+        $count = match (PHP_OS_FAMILY) {
+            'Windows' => '-n 4',
+            default   => '-c 4',
+        };
+
+        $command = sprintf('ping %s %s', $count, escapeshellarg($ip));
+        $result  = shell_exec($command);
+
+        $html .= '<pre>' . htmlspecialchars((string)$result, ENT_QUOTES, 'UTF-8') . '</pre>';
+    }
 }
-
 ?>

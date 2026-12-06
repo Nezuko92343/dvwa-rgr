@@ -1,24 +1,20 @@
 <?php
 
-if( isset( $_POST[ 'btnSign' ] ) ) {
-	// Get input
-	$message = trim( $_POST[ 'mtxMessage' ] );
-	$name    = trim( $_POST[ 'txtName' ] );
+if (isset($_POST['btnSign'])) {
+    $fields = [
+        'name'    => $_POST['txtName']    ?? '',
+        'comment' => $_POST['mtxMessage'] ?? '',
+    ];
+    foreach ($fields as $key => $value) {
+        $fields[$key] = htmlspecialchars(trim((string) $value), ENT_QUOTES, 'UTF-8');
+    }
 
-	// Sanitize message input
-	$message = strip_tags( addslashes( $message ) );
-	$message = ((isset($GLOBALS["___mysqli_ston"]) && is_object($GLOBALS["___mysqli_ston"])) ? mysqli_real_escape_string($GLOBALS["___mysqli_ston"],  $message ) : ((trigger_error("[MySQLConverterToo] Fix the mysql_escape_string() call! This code does not work.", E_USER_ERROR)) ? "" : ""));
-	$message = htmlspecialchars( $message );
 
-	// Sanitize name input
-	$name = str_replace( '<script>', '', $name );
-	$name = ((isset($GLOBALS["___mysqli_ston"]) && is_object($GLOBALS["___mysqli_ston"])) ? mysqli_real_escape_string($GLOBALS["___mysqli_ston"],  $name ) : ((trigger_error("[MySQLConverterToo] Fix the mysql_escape_string() call! This code does not work.", E_USER_ERROR)) ? "" : ""));
-
-	// Update database
-	$query  = "INSERT INTO guestbook ( comment, name ) VALUES ( '$message', '$name' );";
-	$result = mysqli_query($GLOBALS["___mysqli_ston"],  $query ) or die( '<pre>' . ((is_object($GLOBALS["___mysqli_ston"])) ? mysqli_error($GLOBALS["___mysqli_ston"]) : (($___mysqli_res = mysqli_connect_error()) ? $___mysqli_res : false)) . '</pre>' );
-
-	//mysql_close();
+    $connection = $GLOBALS['___mysqli_ston'];
+    $query      = 'INSERT INTO guestbook (comment, name) VALUES (?, ?)';
+    $statement  = mysqli_prepare($connection, $query);
+    mysqli_stmt_bind_param($statement, 'ss', $fields['comment'], $fields['name']);
+    mysqli_stmt_execute($statement);
+    mysqli_stmt_close($statement);
 }
-
 ?>

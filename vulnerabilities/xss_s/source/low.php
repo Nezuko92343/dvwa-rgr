@@ -1,22 +1,27 @@
 <?php
 
-if( isset( $_POST[ 'btnSign' ] ) ) {
-	// Get input
-	$message = trim( $_POST[ 'mtxMessage' ] );
-	$name    = trim( $_POST[ 'txtName' ] );
 
-	// Sanitize message input
-	$message = stripslashes( $message );
-	$message = ((isset($GLOBALS["___mysqli_ston"]) && is_object($GLOBALS["___mysqli_ston"])) ? mysqli_real_escape_string($GLOBALS["___mysqli_ston"],  $message ) : ((trigger_error("[MySQLConverterToo] Fix the mysql_escape_string() call! This code does not work.", E_USER_ERROR)) ? "" : ""));
+if (isset($_POST['btnSign'])) {
+    $author  = htmlspecialchars(trim((string)($_POST['txtName']    ?? '')), ENT_QUOTES, 'UTF-8');
+    $comment = htmlspecialchars(trim((string)($_POST['mtxMessage'] ?? '')), ENT_QUOTES, 'UTF-8');
 
-	// Sanitize name input
-	$name = ((isset($GLOBALS["___mysqli_ston"]) && is_object($GLOBALS["___mysqli_ston"])) ? mysqli_real_escape_string($GLOBALS["___mysqli_ston"],  $name ) : ((trigger_error("[MySQLConverterToo] Fix the mysql_escape_string() call! This code does not work.", E_USER_ERROR)) ? "" : ""));
+    if ($_DVWA['SQLI_DB'] === MYSQL) {
+        $insert = mysqli_prepare($GLOBALS['___mysqli_ston'],
+            'INSERT INTO guestbook (comment, name) VALUES (?, ?)');
+        mysqli_stmt_bind_param($insert, 'ss', $comment, $author);
+        $saved = mysqli_stmt_execute($insert);
+        mysqli_stmt_close($insert);
+    } else {
+        global $sqlite_db_connection;
+        $insert = $sqlite_db_connection->prepare(
+            'INSERT INTO guestbook (comment, name) VALUES (:comment, :author)');
+        $insert->bindValue(':comment', $comment, SQLITE3_TEXT);
+        $insert->bindValue(':author', $author, SQLITE3_TEXT);
+        $saved = (bool) $insert->execute();
+    }
 
-	// Update database
-	$query  = "INSERT INTO guestbook ( comment, name ) VALUES ( '$message', '$name' );";
-	$result = mysqli_query($GLOBALS["___mysqli_ston"],  $query ) or die( '<pre>' . ((is_object($GLOBALS["___mysqli_ston"])) ? mysqli_error($GLOBALS["___mysqli_ston"]) : (($___mysqli_res = mysqli_connect_error()) ? $___mysqli_res : false)) . '</pre>' );
-
-	//mysql_close();
+    if (empty($saved)) {
+        $html .= '<pre>Не вдалося зберегти запис</pre>';
+    }
 }
-
 ?>
