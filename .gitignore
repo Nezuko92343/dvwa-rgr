@@ -16,3 +16,6 @@ tests/__pycache__/
 hackable/uploads/*
 .DS_Store
 .DS_Store
+semgrep-rules/
+reports_semgrep*.sarif
+reports_gitleaks.json
